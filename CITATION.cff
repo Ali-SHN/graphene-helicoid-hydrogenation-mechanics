@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use these simulation materials, please cite the associated article."
+title: "Simulation materials for hydrogenation-controlled mechanical properties in graphene helicoids"
+type: dataset
+authors:
+  - family-names: Sharifian
+    given-names: Ali
+    orcid: "https://orcid.org/0000-0002-9744-4657"
+  - family-names: Moshfegh
+    given-names: Abouzar
+  - family-names: Javadzadegan
+    given-names: Ashkan
+  - family-names: Hassanzadeh Afrouzi
+    given-names: Hamid
+    orcid: "https://orcid.org/0000-0002-1920-4148"
+  - family-names: Baghani
+    given-names: Mostafa
+  - family-names: Baniassadi
+    given-names: Majid
+repository-code: "https://github.com/Ali-SHN/graphene-helicoid-hydrogenation-mechanics"
+url: "https://github.com/Ali-SHN/graphene-helicoid-hydrogenation-mechanics"
+keywords:
+  - graphene helicoid
+  - hydrogenation
+  - molecular dynamics
+  - mechanical properties
+  - LAMMPS
+preferred-citation:
+  type: article
+  title: "Hydrogenation-controlled mechanical properties in graphene helicoids: exceptional distribution-dependent behavior"
+  authors:
+    - family-names: Sharifian
+      given-names: Ali
+    - family-names: Moshfegh
+      given-names: Abouzar
+    - family-names: Javadzadegan
+      given-names: Ashkan
+    - family-names: Hassanzadeh Afrouzi
+      given-names: Hamid
+    - family-names: Baghani
+      given-names: Mostafa
+    - family-names: Baniassadi
+      given-names: Majid
+  journal: "Physical Chemistry Chemical Physics"
+  year: 2019
+  volume: 21
+  issue: 23
+  start: 12423
+  end: 12433
+  doi: "10.1039/C9CP01361J"
+  url: "https://doi.org/10.1039/C9CP01361J"

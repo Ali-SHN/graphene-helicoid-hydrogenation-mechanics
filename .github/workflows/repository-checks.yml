@@ -1,0 +1,33 @@
+name: Repository checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository metadata
+        uses: actions/checkout@v7
+        with:
+          lfs: false
+
+      - name: Validate Git LFS pointers
+        run: git lfs fsck --pointers HEAD
+
+      - name: Validate repository essentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -f CITATION.cff
+          test -f checksums.sha256
+          test -f docs/CASE_GUIDE.md
+          test -f docs/DATA_DICTIONARY.md
+          test -f simulation-data/coverage-30pct/x30-1-1/in.lammps
+          grep -q '10.1039/C9CP01361J' CITATION.cff
+          grep -q 'simulation-data/' checksums.sha256

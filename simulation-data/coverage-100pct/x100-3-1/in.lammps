@@ -1,0 +1,230 @@
+# in the name of allah 
+# LAMMPS input for CCNT young's modulus analysis
+# mechanic faculty ; Univesity of Tehran; Winter 2017
+#ali-sharifian
+###############################################################
+
+ echo    both                                                           #for fun :)
+
+#########################################################################################intiolization#######################
+
+#boundary & units & dimension-----------------------------------------------------------
+
+ boundary	    m p m
+ units          metal                                                   #we use metal unit for airebo.
+
+#atom_style-----------------------------------------------------------------------------
+ 
+ atom_style	atomic
+
+#create geometry------------------------------------------------------------------------
+
+ read_data 	structure.data
+
+#from python code-----------------------------------------------------------------------!!!
+
+ variable	s equal 4
+ variable	n77 equal 0
+ variable	n75 equal 4
+ variable	z1 equal 1	              #z1=cost * z(zarib eslah)
+ variable	RP equal 8
+                                              #these are unique
+ variable	U equal 2.634449278                     #change in unit of s & n75  #u=2*h          #angestrom unit
+ variable	V equal 4.563                           #change in unit of  n75     #v=2*(cc+v)     #angestrom unit
+
+ variable	L equal 40.661143
+ variable   d equal (2*(${n77}*${V}))+(2*(${n75}*${U}))           #circumfirance of ring       #angestrom unit
+ variable	D equal ${RP}*(6*(${s})*${U}/${z1})                   #small diameter                    #angestrom unit 
+ variable	DD equal ${RP}*(6*(${s}+${n75})*${U}/${z1})           #great diameter                    #angestrom unit  
+ 
+ variable	dx equal 0                            #because i want              
+
+#from python code-----------------------------------------------------------------------!!!
+
+set   type 1 type/fraction 3 0.0 12393
+group remove type 3 
+delete_atoms  group remove 
+
+#Potential-------------------------------------------------------------------------------
+	
+ pair_style	airebo 4.0 1 1
+ pair_coeff * * CH.airebo H C H
+
+#minimization----------------------------------------------------------------------------!!!
+
+  minimize 1.0e-9 1.0e-9 100000000 10000000
+  min_style cg
+
+
+#Initial velocities----------------------------------------------------------------------!!!
+
+ velocity	all create 1 511124 dist gaussian units box
+
+#relaxing run number---------------------------------------------------------------------!!!
+
+ variable	rel1 equal 50000
+ variable	rel2 equal 150000
+
+ 
+#showing---------------------------------------------------------------------------------
+
+ #dump	 	1 all xyz 100 dumprelax.xyz		#for having video!
+  dump	 	2 all atom 1000 relaxation.lammpstrj  #for having good video ;)
+  
+  
+#relaxing--------------------------------------------------------------------------------
+ 
+#Relaxing the Imported structure in the desired temperature------------------------------
+
+
+ fix		relax all npt temp 1 1 0.1 y 0 0 1 drag 1.0
+ timestep	1e-3                                      #0.1 femtosecond
+ thermo	 	1000
+ thermo_style	custom step time pe ke etotal
+ run		${rel1}
+ unfix 		relax                                     #(????)
+ 
+ #Relaxing the Imported structure in the desired temperature------------------------------
+
+
+ fix		relax all npt temp 1 1 0.1 y 0 0 1 drag 1.0
+ timestep	1e-3                                      #1 femtosecond
+ thermo	 	1000
+ thermo_style	custom step time pe ke etotal
+ run		${rel2}
+ unfix 		relax                                     #(????)
+ 
+
+ #undumping&&reset_timestep-------------------------------------------------------------------------------
+ 
+ #undump 1
+ undump 2
+ reset_timestep 0
+ 
+
+#########################################################################################setting#######################
+
+#Defining & velocities & fixes------------------------------------------------------------
+
+
+#compute stress & showing it in vmd----------------------------------------- 
+
+ compute 	    mystress all stress/atom NULL virial           # kinetic energy effect
+
+ variable       stress_atom atom sqrt((c_mystress[1]*c_mystress[1])+(c_mystress[2]*c_mystress[2])+c_mystress[3]*c_mystress[3]) #for vmd
+
+
+#compute stress in y direction-----------------------------------------------------
+
+
+ compute	reducedstress all reduce sum c_mystress[2]
+ 
+ 
+#compute stress in von-mises-----------------------------------------------------
+
+ variable mises atom "0.707106781 * sqrt( (c_mystress[1] - c_mystress[2])^2 + (c_mystress[2] - c_mystress[3])^2 + (c_mystress[1] - c_mystress[3])^2 + 6*(c_mystress[4]^2 + c_mystress[5]^2 + c_mystress[6]^2) )"
+ 
+#cnt or graphene thikness------------------------------------------------------------------
+
+ compute pot all pe/atom
+ compute ke all ke/atom
+ 
+ 
+ compute en all pair airebo
+ variable REBO equal c_en[1]
+ variable LJ equal c_en[2]
+ variable TORSION equal c_en[3]
+
+ variable rx atom sqrt((x-xcm(all,x))^2)
+ variable rz atom sqrt((z-xcm(all,z))^2)
+ variable r atom sqrt((x-xcm(all,x))^2+(z-xcm(all,z))^2)
+ compute rsum all reduce sum v_r
+ variable radius equal c_rsum/count(all)
+ 
+ 
+ compute von all reduce sum v_mises
+ compute pet all reduce sum c_pot
+ 
+ compute p all property/atom xs ys zs
+ variable 11 equal count(all)
+ 
+ 
+
+ #3.4 A => CCNT ring thickness; 
+
+ variable	t equal 3.4
+
+#computing stress & strain & setting fixes-------------------------------------------------
+
+ variable	sigmavolume equal 1.56*${RP}*((6*(((((2*${s})+${n75})*${U}/${z1})*(${n75}*${V}))+((((2*${s})+${n75})*${U}/${z1})*(${n77}*${V}))))*${t})-((((2*${s})+${n75})*${U}/${z1})*${t}*${t}*2)-((2*((2*(${n77}*${V}))+(2*(${n75}*${U})))*${dx}*${t})-(4*${dx}*${t}*${t}))
+
+
+ 
+ 
+ 
+ variable	sigma equal (c_reducedstress)/(10^4*v_sigmavolume)                               #10^4 for bar to GPA
+
+
+ 
+ compute PPY all pressure NULL virial
+ 
+ 
+ 
+ variable stre equal -c_PPY[2]*0.0001
+ variable l_y equal ly
+ variable ly0 equal ${l_y}
+ variable strain equal (ly-v_ly0)/v_ly0
+ variable Fn equal -c_PPY[2]*lx*lz/1000000           #nN
+ 
+ variable etotal1 equal etotal
+ variable pe1 equal pe
+
+#writing data------------------------------------------------------------------------------
+ 
+ fix   def1 all print 100 "${strain} ${sigma}  ${stre}" file strain-stress.txt screen no 
+ 
+ fix   ave all ave/atom 1 5000 10000 c_mystress[1] c_mystress[2] c_mystress[3] c_mystress[4] c_mystress[5] c_mystress[6] v_mises c_pot v_r
+ 
+ fix   out all ave/time 1 10000 10000 v_strain v_Fn v_radius v_stre v_etotal1 v_pe1 v_sigma  c_pet c_von v_REBO v_LJ v_TORSION  file mechanical-response.data
+
+#_______________________________________________________________________________________________________________________________________________________________________
+
+#####################################################loop##############################################################!!!!!!!!!!!
+
+
+#run1&run2&run3----------------------------------------------------------------------------!!!
+variable     run1    equal 300000
+variable     repeat  equal 350
+#run1&run2&run3----------------------------------------------------------------------------!!!
+
+label       loopa
+variable     a  loop ${repeat}
+#####################################################loop##############################################################!!!!!!!!!!!
+ dump  3   all custom 1000 stress-${a}.lammpstrj id type x y z v_stress_atom
+ dump  4   all custom 10000 fields-${a}.lammpstrj id type xs ys zs f_ave[1] f_ave[2] f_ave[3] f_ave[4] f_ave[5] f_ave[6] f_ave[7] f_ave[8] f_ave[9]
+ dump  5   all custom 10000 trajectory-${a}.lammpstrj id type xs ys zs f_ave[1] f_ave[2] f_ave[3] f_ave[4] f_ave[5] f_ave[6] f_ave[7] f_ave[8] f_ave[9]
+ 
+
+ 
+ 
+ 
+ fix		fix1 all nvt temp 1 1 0.1 drag 1.0
+ timestep	1e-3 	                                                 #1fs
+ thermo	 	1000
+ thermo_style custom step temp etotal ke pe epair press pxx pyy pzz lx ly lz c_von v_radius v_REBO v_LJ v_TORSION 
+ restart        1000 ali${a}.restart ali1${a}.restart 
+ fix          fix2 all deform 1000 y erate 4.60e-4 remap x units box
+
+ run	     	${run1}
+ 
+ undump 3
+ undump 4
+ undump 5 
+ unfix 	fix1
+ unfix 	fix2 
+################################################################loop############################################################## 
+ next       a
+ jump       in.lammps   loopa
+ label      break
+ print      "simulution complete"
+
